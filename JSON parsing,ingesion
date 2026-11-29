@@ -1,0 +1,49 @@
+
+CREATE OR REPLACE TABLE lab13_lab_kafka_events_flattened AS
+SELECT 
+key,
+timestamp,
+decoded_value:user_id AS USERID,
+decoded_value:event_type AS EVENTTYPE, 
+decoded_value:event_timestamp,
+
+schema_of_json(decoded_value:items) AS ITEMS_SCHEMA,
+parse_json(decoded_value:items) AS PARSE_JSON1,
+from_json(decoded_value:items,'ARRAY<STRUCT<item_id:STRING,quantity:INT,price_usd:DOUBLE>>') AS ITEMS1,
+ITEMS1.item_id AS ITEM_ID,
+ITEMS1.price_usd AS PRICE_USD,
+ITEMS1.quantity AS QUANTITY,
+  
+-- ,CAST(PARSE_JSON1:item_id AS STRING)
+ FROM lab13_lab_kafka_events_raw;
+
+SELECT * FROM lab13_lab_kafka_events_flattened LIMIT 10
+
+--parsing json file using VARIENT
+
+CREATE OR REPLACE TABLE lab13_lab_kafka_events_flattened_variant AS
+SELECT
+key,
+timestamp,
+parse_json(decoded_value) as decoded_value_varient,
+decoded_value_varient:user_id AS USERID,
+decoded_value_varient:event_type as eventtype,
+decoded_value_varient:event_timestamp as event_timestamp,
+decoded_value_varient:items
+FROM lab13_lab_kafka_events_raw;
+
+SELECT * FROM lab13_lab_kafka_events_flattened_variant LIMIT 10;
+
+
+CREATE OR REPLACE TABLE lab13_lab_kafka_events_flattened_variant AS
+SELECT key,timestamp,parse_json(decoded_value) as decoded_value_varient,
+decoded_value_varient:user_id as userid,
+decoded_value_varient:event_type as eventtype,
+decoded_value_varient:event_timestamp as event_timestamp,
+decoded_value_varient:items,
+decoded_value_varient:items[0].item_id as itemid,
+decoded_value_varient:items[0].price_usd as price_usd,
+decoded_value_varient:items[0].quantity as quantity
+FROM lab13_lab_kafka_events_raw;
+
+SELECT * FROM lab13_lab_kafka_events_flattened_variant LIMIT 10;
